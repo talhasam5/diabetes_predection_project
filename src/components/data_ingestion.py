@@ -12,7 +12,6 @@ logger = get_logger(__name__)
 
 @dataclass
 class DataIngestionConfig:
-   
     raw_data_path: str = os.path.join("artifacts", "data.csv")
     train_data_path: str = os.path.join("artifacts", "train.csv")
     test_data_path: str = os.path.join("artifacts", "test.csv")
@@ -20,85 +19,74 @@ class DataIngestionConfig:
 
 
 class DataIngestion:
-   
 
     def __init__(self):
         self.ingestion_config = DataIngestionConfig()
 
     def initiate_data_ingestion(self):
         logger.info("Data ingestion process started")
-
         try:
-    
-            if not os.path.exists(self.ingestion_config.source_data_path):
-                raise FileNotFoundError(
-                    f"Source data not found at: {self.ingestion_config.source_data_path}"
-                )
-
             df = pd.read_csv(self.ingestion_config.source_data_path)
             logger.info(f"Raw dataset loaded. Shape: {df.shape}")
 
             required_columns = [
                 "age", "gender", "diabetes", "bmi",
                 "HbA1c_level", "blood_glucose_level",
+                "hypertension", "heart_disease", "smoking_history"
             ]
             missing_columns = [col for col in required_columns if col not in df.columns]
             if missing_columns:
-                raise ValueError(f"Missing expected columns in source data: {missing_columns}")
+                raise CustomException(
+                    ValueError(f"Missing expected columns: {missing_columns}")
+                )
 
-           
-
+            # EDA Finding 1: age < 2 remove (infant rows, zero variance)
             before = df.shape[0]
             df = df[df["age"] >= 2]
-            logger.info(f"Removed age < 2 rows: {before - df.shape[0]} dropped (zero-variance, per EDA)")
+            logger.info(f"Removed age < 2 rows: {before - df.shape[0]} dropped")
 
+            # EDA Finding 2: duplicates remove (train-test contamination risk)
             before = df.shape[0]
             df = df.drop_duplicates()
-            logger.info(f"Removed duplicate rows: {before - df.shape[0]} dropped")
+            logger.info(f"Removed duplicates: {before - df.shape[0]} dropped")
 
+            # EDA Finding 3: gender Other remove (18 rows, statistically unusable)
             before = df.shape[0]
             df = df[df["gender"] != "Other"]
-            logger.info(f"Removed gender == 'Other' rows: {before - df.shape[0]} dropped (insufficient sample, per EDA)")
+            logger.info(f"Removed gender==Other: {before - df.shape[0]} dropped")
 
             if df.empty:
-                raise ValueError("Dataset is empty after cleaning filters — check filter logic")
+                raise CustomException(
+                    ValueError("Dataset empty after cleaning — check filter logic")
+                )
 
             logger.info(f"Dataset shape after cleaning: {df.shape}")
 
-            
             os.makedirs(os.path.dirname(self.ingestion_config.raw_data_path), exist_ok=True)
             df.to_csv(self.ingestion_config.raw_data_path, index=False, header=True)
-            logger.info(f"Cleaned raw data saved to {self.ingestion_config.raw_data_path}")
+            logger.info(f"Cleaned data saved to {self.ingestion_config.raw_data_path}")
 
-          
-            logger.info("Performing stratified train-test split on 'diabetes' column")
-
+            # EDA Finding 4: stratified split (class imbalance 91.5/8.5)
             train_set, test_set = train_test_split(
                 df,
                 test_size=0.2,
                 random_state=42,
-                stratify=df["diabetes"],
+                stratify=df["diabetes"]
             )
 
             train_set.to_csv(self.ingestion_config.train_data_path, index=False, header=True)
             test_set.to_csv(self.ingestion_config.test_data_path, index=False, header=True)
 
-            
-            train_ratio = train_set["diabetes"].mean()
-            test_ratio = test_set["diabetes"].mean()
             logger.info(
-                f"Diabetes positive ratio — train: {train_ratio:.4f}, test: {test_ratio:.4f}"
+                f"Diabetes ratio — train: {train_set['diabetes'].mean():.4f}, "
+                f"test: {test_set['diabetes'].mean():.4f}"
             )
-
-            logger.info(
-                f"Train-test split completed. "
-                f"Train shape: {train_set.shape}, Test shape: {test_set.shape}"
-            )
-            logger.info("Data ingestion process completed successfully")
+            logger.info(f"Train shape: {train_set.shape}, Test shape: {test_set.shape}")
+            logger.info("Data ingestion completed successfully")
 
             return (
                 self.ingestion_config.train_data_path,
-                self.ingestion_config.test_data_path,
+                self.ingestion_config.test_data_path
             )
 
         except Exception as e:
@@ -108,5 +96,5 @@ class DataIngestion:
 if __name__ == "__main__":
     obj = DataIngestion()
     train_path, test_path = obj.initiate_data_ingestion()
-    print(f"Train data saved at: {train_path}")
-    print(f"Test data saved at: {test_path}")
+    print(f"Train: {train_path}")
+    print(f"Test: {test_path}")
