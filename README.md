@@ -1,5 +1,9 @@
 # Diabetes classification · model comparison
 
+[![Open live Streamlit demo](https://img.shields.io/badge/Streamlit-Open%20live%20demo-08796D?style=for-the-badge&logo=streamlit&logoColor=white)](https://diabetespredectionpro.streamlit.app/)
+
+[Explore the dashboard](https://diabetespredectionpro.streamlit.app/) · Open **Try a sample** and click **Run XGBoost** to score a fictional record.
+
 Four classifiers, one simple baseline and an interactive Streamlit dashboard.
 The question is how well eight features predict a dataset label. The model does
 not forecast future onset and has no clinical validation.
