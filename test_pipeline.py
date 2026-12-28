@@ -20,7 +20,7 @@ class PipelineTests(unittest.TestCase):
         self.assertTrue(result.score.between(0, 1).all())
         report = json.loads(Path("artifacts/metrics.json").read_text())
         self.assertEqual(confusion_matrix(labels, result.prediction).tolist(),
-                         report["hist_gradient_boosting"]["confusion_matrix"])
+                         report[report["selected"]]["confusion_matrix"])
 
     def test_split(self):
         train = pd.read_csv("artifacts/train.csv")
