@@ -1,0 +1,40 @@
+{
+  "train_rows": 75225,
+  "test_rows": 18807,
+  "majority_baseline": {
+    "accuracy": 0.9098208114000106,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "roc_auc": 0.5,
+    "average_precision": 0.09017918859998937,
+    "confusion_matrix": [
+      [
+        17111,
+        0
+      ],
+      [
+        1696,
+        0
+      ]
+    ]
+  },
+  "hist_gradient_boosting": {
+    "accuracy": 0.9708087414260648,
+    "precision": 0.97751873438801,
+    "recall": 0.6922169811320755,
+    "f1": 0.8104936140835347,
+    "roc_auc": 0.976602411777484,
+    "average_precision": 0.8842408938590439,
+    "confusion_matrix": [
+      [
+        17084,
+        27
+      ],
+      [
+        522,
+        1174
+      ]
+    ]
+  }
+}
